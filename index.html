@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTC Vote vs Proposer Decision: Attester Behavior</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f1117;
+      color: #e1e4e8;
+      min-height: 100vh;
+      padding: 2.5rem 2rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: #f0f3f6;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      color: #8b949e;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* ── Desktop table ── */
+    .table-wrap {
+      border-radius: 10px;
+      border: 1px solid #2a2e37;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      table-layout: fixed;
+    }
+
+    col.col-ptc       { width: 10%; }
+    col.col-has-pn    { width: 12%; }
+    col.col-builds    { width: 11%; }
+    col.col-att-pn    { width: 12%; }
+    col.col-vote      { width: 13%; }
+    col.col-reason    { width: 42%; }
+
+    thead th {
+      background: #161b22;
+      color: #c9d1d9;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.7rem 0.8rem;
+      border-bottom: 2px solid #2a2e37;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody td {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid #1c1f26;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover { background: #1c2028; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .group-start td { border-top: 2px solid #2a2e37; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-full  { background: #1f3a2e; color: #56d364; }
+    .badge-empty { background: #3b2e1a; color: #e3b341; }
+
+    .val-yes { color: #56d364; }
+    .val-no  { color: #f85149; }
+    .val-imp { color: #6e7681; font-style: italic; }
+    .val-na  { color: #484f58; }
+
+    td.reason-col {
+      color: #9198a1;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+
+    code {
+      background: #1e2229;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      color: #79c0ff;
+    }
+
+    .legend {
+      margin-top: 1rem;
+      display: flex;
+      gap: 1.4rem;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: #6e7681;
+      padding: 0 0.2rem;
+    }
+
+    .legend span { display: flex; align-items: center; gap: 0.3rem; }
+
+    /* ── Mobile cards ── */
+    .cards { display: none; }
+
+    @media (max-width: 768px) {
+      body { padding: 1.25rem 1rem; }
+      h1 { font-size: 1.25rem; }
+
+      .table-wrap { display: none; }
+      .cards { display: flex; flex-direction: column; gap: 0.75rem; }
+
+      .card {
+        background: #161b22;
+        border: 1px solid #2a2e37;
+        border-radius: 10px;
+        padding: 1rem 1.1rem;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.7rem;
+        padding-bottom: 0.6rem;
+        border-bottom: 1px solid #1e2229;
+      }
+
+      .card-header .ptc-status {
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+
+      .card-header .vote-result {
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+
+      .card-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem 1rem;
+        margin-bottom: 0.7rem;
+      }
+
+      .card-field label {
+        display: block;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6e7681;
+        margin-bottom: 0.15rem;
+      }
+
+      .card-field .value {
+        font-size: 0.85rem;
+      }
+
+      .card-reason {
+        color: #9198a1;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        padding-top: 0.6rem;
+        border-top: 1px solid #1e2229;
+      }
+
+      .group-label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #6e7681;
+        padding: 0.6rem 0 0.15rem;
+        font-weight: 600;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PTC Vote vs Proposer Decision</h1>
+    <p class="subtitle">How attesters behave depending on PTC presence, proposer payload, and block type</p>
+
+    <!-- ── Desktop: table ── -->
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col class="col-ptc">
+          <col class="col-has-pn">
+          <col class="col-builds">
+          <col class="col-att-pn">
+          <col class="col-vote">
+          <col class="col-reason">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>PTC</th>
+            <th>Proposer Has P_N</th>
+            <th>Builds</th>
+            <th>Attesters Have P_N</th>
+            <th>Attesters Vote</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">PTC + proposer aligned on FULL, attesters follow</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-no">No</td>
+            <td class="val-no">No</td>
+            <td class="reason-col">Attesters can't validate block (need <code>payload_states</code>)</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-no">No</td>
+            <td class="reason-col">PTC wins tiebreaker &rarr; FULL; proposer's block not on FULL branch</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-no">No</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">Attesters' FC has no FULL option, follows EMPTY to proposer</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-na">&mdash;</td>
+            <td class="val-imp">Impossible</td>
+            <td class="reason-col">Can't build FULL without payload</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-no">No</td>
+            <td class="reason-col">PTC wins tiebreaker &rarr; FULL; proposer's block not on FULL branch</td>
+          </tr>
+          <tr>
+            <td class="val-yes">Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-no">No</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">Attesters' FC has no FULL option, follows EMPTY to proposer</td>
+          </tr>
+
+          <tr class="group-start">
+            <td class="val-no">Not Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">Proposer overrides PTC; attesters with payload can validate</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-no">No</td>
+            <td class="val-no">No</td>
+            <td class="reason-col">Attesters can't validate block (need <code>payload_states</code>)</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">PTC + proposer aligned on EMPTY, attesters follow</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-yes">Yes</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-no">No</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">PTC + proposer aligned on EMPTY, attesters follow</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-full">FULL</span></td>
+            <td class="val-na">&mdash;</td>
+            <td class="val-imp">Impossible</td>
+            <td class="reason-col">Can't build FULL without payload</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-yes">Yes</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">PTC + proposer aligned on EMPTY, attesters follow</td>
+          </tr>
+          <tr>
+            <td class="val-no">Not Present</td>
+            <td class="val-no">No</td>
+            <td><span class="badge badge-empty">EMPTY</span></td>
+            <td class="val-no">No</td>
+            <td class="val-yes">Yes</td>
+            <td class="reason-col">PTC + proposer aligned on EMPTY, attesters follow</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Mobile: cards ── -->
+    <div class="cards">
+      <div class="group-label">PTC Present</div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">PTC + proposer aligned on FULL, attesters follow</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-no">Vote: No</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">Attesters can't validate block (need <code>payload_states</code>)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-no">Vote: No</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">PTC wins tiebreaker &rarr; FULL; proposer's block not on FULL branch</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">Attesters' FC has no FULL option, follows EMPTY to proposer</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-imp">Impossible</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-na">&mdash;</span></div>
+        </div>
+        <div class="card-reason">Can't build FULL without payload</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-no">Vote: No</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">PTC wins tiebreaker &rarr; FULL; proposer's block not on FULL branch</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-yes">PTC Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">Attesters' FC has no FULL option, follows EMPTY to proposer</div>
+      </div>
+
+      <div class="group-label">PTC Not Present</div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">Proposer overrides PTC; attesters with payload can validate</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-no">Vote: No</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">Attesters can't validate block (need <code>payload_states</code>)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">PTC + proposer aligned on EMPTY, attesters follow</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-yes">Yes</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">PTC + proposer aligned on EMPTY, attesters follow</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-imp">Impossible</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-full">FULL</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-na">&mdash;</span></div>
+        </div>
+        <div class="card-reason">Can't build FULL without payload</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-yes">Yes</span></div>
+        </div>
+        <div class="card-reason">PTC + proposer aligned on EMPTY, attesters follow</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="ptc-status val-no">PTC Not Present</span>
+          <span class="vote-result val-yes">Vote: Yes</span>
+        </div>
+        <div class="card-fields">
+          <div class="card-field"><label>Proposer Has P_N</label><span class="value val-no">No</span></div>
+          <div class="card-field"><label>Builds</label><span class="value"><span class="badge badge-empty">EMPTY</span></span></div>
+          <div class="card-field"><label>Attesters Have P_N</label><span class="value val-no">No</span></div>
+        </div>
+        <div class="card-reason">PTC + proposer aligned on EMPTY, attesters follow</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><span class="val-yes">&#9679;</span> Yes / Present</span>
+      <span><span class="val-no">&#9679;</span> No / Not Present</span>
+      <span><span class="badge badge-full">FULL</span> Full block</span>
+      <span><span class="badge badge-empty">EMPTY</span> Empty block</span>
+    </div>
+  </div>
+</body>
+</html>
